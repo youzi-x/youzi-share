@@ -1,0 +1,48 @@
+{
+	# 全局配置
+	auto_https off
+}
+
+# 监听 HTTP 80 端口 (直接 IP 访问)
+:80 {
+	encode gzip zstd
+
+	reverse_proxy app:3000 {
+		header_up Host {host}
+		header_up X-Real-IP {remote_host}
+		header_up X-Forwarded-For {remote_host}
+		header_up X-Forwarded-Proto {scheme}
+	}
+
+	header {
+		X-Content-Type-Options "nosniff"
+		X-XSS-Protection "1; mode=block"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		-Strict-Transport-Security
+		Strict-Transport-Security "max-age=0"
+		-Server
+	}
+}
+
+# 监听 HTTPS 443 端口 (内部自签名证书，允许兼容 HTTPS)
+:443 {
+	tls internal
+
+	encode gzip zstd
+
+	reverse_proxy app:3000 {
+		header_up Host {host}
+		header_up X-Real-IP {remote_host}
+		header_up X-Forwarded-For {remote_host}
+		header_up X-Forwarded-Proto {scheme}
+	}
+
+	header {
+		X-Content-Type-Options "nosniff"
+		X-XSS-Protection "1; mode=block"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		-Strict-Transport-Security
+		Strict-Transport-Security "max-age=0"
+		-Server
+	}
+}

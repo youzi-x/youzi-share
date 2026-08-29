@@ -1,0 +1,108 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Admin {
+  id           String   @id @default(uuid())
+  username     String   @unique
+  passwordHash String
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model Folder {
+  id        String   @id @default(uuid())
+  name      String
+  parentId  String?
+  parent    Folder?  @relation("FolderHierarchy", fields: [parentId], references: [id], onDelete: Cascade)
+  children  Folder[] @relation("FolderHierarchy")
+  files     File[]
+  shares    Share[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([parentId])
+  @@index([createdAt])
+}
+
+model File {
+  id             String        @id @default(uuid())
+  originalName   String
+  storageName    String
+  storagePath    String
+  mimeType       String
+  extension      String
+  size           BigInt
+  sha256         String
+  isApk          Boolean       @default(false)
+  apkPackageName String?
+  apkVersionName String?
+  apkVersionCode String?
+  apkMinSdk      String?
+  apkTargetSdk   String?
+  folderId       String?
+  folder         Folder?       @relation(fields: [folderId], references: [id], onDelete: SetNull)
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+  shares         Share[]
+  downloadLogs   DownloadLog[]
+
+  @@index([sha256])
+  @@index([extension])
+  @@index([folderId])
+  @@index([createdAt])
+}
+
+model Share {
+  id               String        @id @default(uuid())
+  shareCode        String        @unique
+  fileId           String?
+  file             File?         @relation(fields: [fileId], references: [id], onDelete: Cascade)
+  folderId         String?
+  folder           Folder?       @relation(fields: [folderId], references: [id], onDelete: Cascade)
+  expireAt         DateTime?
+  passwordHash     String?
+  maxDownloads     Int           @default(0) // 0 表示不限制
+  currentDownloads Int           @default(0)
+  isEnabled        Boolean       @default(true)
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+  downloadLogs     DownloadLog[]
+
+  @@index([shareCode])
+  @@index([fileId])
+  @@index([folderId])
+  @@index([createdAt])
+}
+
+model DownloadLog {
+  id               String   @id @default(uuid())
+  shareId          String?
+  share            Share?   @relation(fields: [shareId], references: [id], onDelete: SetNull)
+  fileId           String
+  file             File     @relation(fields: [fileId], references: [id], onDelete: Cascade)
+  ip               String?
+  userAgent        String?
+  referer          String?
+  isSuccess        Boolean  @default(true)
+  bytesTransferred BigInt   @default(0)
+  downloadedAt     DateTime @default(now())
+
+  @@index([shareId])
+  @@index([fileId])
+  @@index([downloadedAt])
+  @@index([ip])
+}
+
+model SystemSetting {
+  id          String   @id @default(uuid())
+  key         String   @unique
+  value       String
+  description String?
+  updatedAt   DateTime @updatedAt
+}
